@@ -1,0 +1,39 @@
+# LaDrive with a frozen DINOv2 ViT-B/14 encoder (224x448 front camera, one feature step per frame).
+_target_: ladrive.agent.LaDriveAgent
+_convert_: all
+
+trajectory_sampling:
+  _target_: nuplan.planning.simulation.trajectory.trajectory_sampling.TrajectorySampling
+  _convert_: all
+  time_horizon: 4
+  interval_length: 0.5
+
+checkpoint_path: null          # evaluation: path to a LaDrive checkpoint
+infer_steps: 1                 # evaluation: flow integration steps (1 = one forward pass)
+amp_dtype: bf16                # evaluation: autocast dtype (bf16 | fp16 | null)
+
+# training (effective batch 64; see scripts/train_navsim.sh)
+lr: 6.4e-4
+weight_decay: 0.2
+warmup_fraction: 0.1
+max_steps: 26600               # 20 navtrain epochs at batch 64
+
+model:
+  backbone: dinov2
+  vjepa_ckpt: null
+  feat_stats_path: ${oc.env:FEAT_STATS,null}   # training: downloaded stats file (docs/checkpoints.md)
+  bottleneck_dim: 256
+  tokenizer_hidden_dim: 1536
+  tokenizer_layers: 2
+  tokenizer_heads: 6
+  hidden_dim: 1152
+  layers: 12
+  heads: 8
+  dropout: 0.1
+  action_io: separate
+  readout_mask: true
+  past_action_dropout: 0.5
+  action_hidden_dim: 512
+  ego_hidden_dim: 256
+  P_mean: -2.0
+  P_std: 1.5
